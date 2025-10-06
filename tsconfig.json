@@ -20,9 +20,9 @@
     "*.ts"
   ],
   "files": [
-    "dayplanner.ts",
+    "event-recommendation.ts",
     "gemini-llm.ts",
-    "dayplanner-tests.ts"
+    "event-recommendation-tests.ts"
   ],
   "exclude": [
     "node_modules",

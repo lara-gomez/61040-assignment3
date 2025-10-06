@@ -1,182 +1,150 @@
-# DayPlanner 
-A simple day planner. This implementation focuses on the core concept of organizing activities for a single day with both manual and AI-assisted scheduling.
+# Augment the Design of a Concept: EventRecommendation
+An algorithm that matches users with upcoming events. This implementation focuses on the core concept of recommending events based on user preferences with both manual and AI-assisted suggestions.
 
-## Concept: DayPlanner
+## Original Concept Specification
 
-**Purpose**: Help you organize activities for a single day  
-**Principle**: You can add activities one at a time, assign them to times, and then observe the completed schedule
+**concept** EventRecommendation[Event, User]
 
-### Core State
-- **Activities**: Set of activities with title, duration, and optional startTime
-- **Assignments**: Set of activity-to-time assignments
-- **Time System**: All times in half-hour slots starting at midnight (0 = 12:00 AM, 13 = 6:30 AM)
+**purpose** Provide personalized and filtered event recommendations for users based on their interests and timing preferences, ensuring users discover relevant and upcoming events.
 
-### Core Actions
-- `addActivity(title: string, duration: number): Activity`
-- `removeActivity(activity: Activity)`
-- `assignActivity(activity: Activity, startTime: number)`
-- `unassignActivity(activity: Activity)`
-- `requestAssignmentsFromLLM()` - AI-assisted scheduling with hardwired preferences
+**principle** A user can receive recommendations based on the interests associated with them and the event. They can choose to filter the list of all possible events by location in addition to any given time frame in the future, as well as on an interest. The concept itself does not assume knowledge of an event’s status or any other external system constraints.
 
-## Prerequisites
+**states**
 
-- **Node.js** (version 14 or higher)
-- **TypeScript** (will be installed automatically)
-- **Google Gemini API Key** (free at [Google AI Studio](https://makersuite.google.com/app/apikey))
+    a set of Events with
+        an eventName String
+        an eventTime Date
+        a duration Number
+        a location String
+        a description String
+        a set of relevantInterests Strings
 
-## Quick Setup
+    a set of Users with
+        a set of interests Strings
 
-### 0. Clone the repo locally and navigate to it
-```cd intro-gemini-schedule```
+    a set of GlobalInterests with
+      a name String
 
-### 1. Install Dependencies
+**actions**
 
-```bash
-npm install
-```
+getRecommendedEvents (user: User, location: String): (events: Set of Events)
 
-### 2. Add Your API Key
+    requires: user exists, location is a non-empty string
 
-**Why use a template?** The `config.json` file contains your private API key and should never be committed to version control. The template approach lets you:
-- Keep the template file in git (safe to share)
-- Create your own `config.json` locally (keeps your API key private)
-- Easily set up the project on any machine
+    effects: returns a set of Events for events set in the given location based on overlap between the user's set of interests and the events' set of relevant interests provided.
 
-**Step 1:** Copy the template file:
-```bash
-cp config.json.template config.json
-```
+filterEventsByInterest (user: User, location: String, interest: String): (events: Set of Events)
 
-**Step 2:** Edit `config.json` and add your API key:
-```json
-{
-  "apiKey": "YOUR_GEMINI_API_KEY_HERE"
-}
-```
+    requires: user exists, location and interest are non-empty strings
 
-**To get your API key:**
-1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Sign in with your Google account
-3. Click "Create API Key"
-4. Copy the key and paste it into `config.json` (replacing `YOUR_GEMINI_API_KEY_HERE`)
+    effects: returns a set of Events for events set in the given location that include the given interest in their sets of relevant interests, sorted in chronological order.
 
-### 3. Run the Application
+filterEventsByTime (user: User, location: String, startTime: Date, endTime: Date): (events: Set of Events)
 
-**Run all test cases:**
-```bash
-npm start
-```
+    requires: user exists, location in a non-empty string, startTime < endTime, neither of which have happened yet.
 
-**Run specific test cases:**
-```bash
-npm run manual    # Manual scheduling only
-npm run llm       # LLM-assisted scheduling only
-npm run mixed     # Mixed manual + LLM scheduling
-```
+    effects: returns a set of Events for events set in the given location between the given time frame, sorted in chronological order.
 
-## File Structure
+addEvent (user: User, eventName: String, eventTime: Date, duration: Number, location: String, description: String, relevantInterests: Set of Strings): (event: Event)
 
-```
-dayplanner/
-├── package.json              # Dependencies and scripts
-├── tsconfig.json             # TypeScript configuration
-├── config.json               # Your Gemini API key
-├── dayplanner-types.ts       # Core type definitions
-├── dayplanner.ts             # DayPlanner class implementation
-├── dayplanner-llm.ts         # LLM integration
-├── dayplanner-tests.ts       # Test cases and examples
-├── dist/                     # Compiled JavaScript output
-└── README.md                 # This file
-```
+  requires: user exists, eventName and location are non-empty Strings, eventTime is in the future, all items in relevantInterests must be included in the set of GlobalInterests.
 
-## Test Cases
+  effects: creates an event with the given information, and returns this event
 
-The application includes three comprehensive test cases:
+removeEvent (event: Event) 
 
-### 1. Manual Scheduling
-Demonstrates adding activities and manually assigning them to time slots:
+  requires: event exists
 
-```typescript
-const planner = new DayPlanner();
-const breakfast = planner.addActivity('Breakfast', 1); // 30 minutes
-planner.assignActivity(breakfast, 14); // 7:00 AM
-```
+  effects: removes this event from the set of all events
 
-### 2. LLM-Assisted Scheduling
-Shows AI-powered scheduling with hardwired preferences:
 
-```typescript
-const planner = new DayPlanner();
-planner.addActivity('Morning Jog', 2);
-planner.addActivity('Math Homework', 4);
-await llm.requestAssignmentsFromLLM(planner);
-```
+## AI-Augmented Concept Specification
 
-### 3. Mixed Scheduling
-Combines manual assignments with AI assistance for remaining activities.
+**concept** EventRecommendation[Event]
 
-## Sample Output
+**purpose**: Provide personalized event recommendations based on a set of interests, with optional AI-augmented ranking, allowing users to discover events.
 
-```
-📅 Daily Schedule
-==================
-7:00 AM - Breakfast (30 min)
-8:00 AM - Morning Workout (1 hours)
-10:00 AM - Study Session (1.5 hours)
-1:00 PM - Lunch (30 min)
-3:00 PM - Team Meeting (1 hours)
-7:00 PM - Dinner (30 min)
-9:00 PM - Evening Reading (1 hours)
+**principle**: Recommendations are generated from a pool of events. Events are prioritized by relevance, which is determined according to overlap with a provided set of interests. Filters by location, time, or specific interests are supported. An LLM can take in event characteristics and user interests to produce ranked recommendations. Recommendations remain available without AI, but AI augmentation improves prioritization without requiring direct input.
 
-📋 Unassigned Activities
-========================
-All activities are assigned!
-```
+**states**
 
-## Key Features
+    a set of Events with
+        an eventName String
+        an eventTime Date
+        a duration Number
+        an eventID String
+        a location String
+        a description String
+        a set of relevantInterests Strings
 
-- **Simple State Management**: Activities and assignments stored in memory
-- **Flexible Time System**: Half-hour slots from midnight (0-47)
-- **Query-Based Display**: Schedule generated on-demand, not stored sorted
-- **AI Integration**: Hardwired preferences in LLM prompt (no external hints)
-- **Conflict Detection**: Prevents overlapping activities
-- **Clean Architecture**: First principles implementation with no legacy code
+**actions**
 
-## LLM Preferences (Hardwired)
+getRecommendedEvents (interests: Set of Strings, location: String): (events: Set of Events)
 
-The AI uses these built-in preferences:
-- Exercise activities: Morning (6:00 AM - 10:00 AM)
-- Study/Classes: Focused hours (9:00 AM - 5:00 PM)
-- Meals: Regular intervals (breakfast 7-9 AM, lunch 12-1 PM, dinner 6-8 PM)
-- Social/Relaxation: Evenings (6:00 PM - 10:00 PM)
-- Avoid: Demanding activities after 10:00 PM
+  requires: location is a non-empty string
 
-## Troubleshooting
+  effects: returns events in the location, ranked by overlap between the given interests and the relevant interests of all events; ties broken chronologically
 
-### "Could not load config.json"
-- Ensure `config.json` exists with your API key
-- Check JSON format is correct
+filterEventsByInterest (interests: Set of Strings, interest: String, events: Set of Events): (events: Set of Events)
 
-### "Error calling Gemini API"
-- Verify API key is correct
-- Check internet connection
-- Ensure API access is enabled in Google AI Studio
+  requires: events is a subset of all existing Events, interest is a non-empty String
 
-### Build Issues
-- Use `npm run build` to compile TypeScript
-- Check that all dependencies are installed with `npm install`
+  effects: returns events that include the given interest, ranked first by the number of overlapping interests with interests, then chronologically.
 
-## Next Steps
+filterEventsByTime (events: Set of Events, startTime: Date, endTime: Date): (events: Set of Events)
 
-Try extending the DayPlanner:
-- Add weekly scheduling
-- Implement activity categories
-- Add location information
-- Create a web interface
-- Add conflict resolution strategies
-- Implement recurring activities
+  requires: startTime < endTime (both in the future), events is a subset of all existing Events
 
-## Resources
+  effects: returns the subset of events from the given set which fall between the given time frame, sorted first by the number of overlapping interests with interests, then chronologically.
 
-- [Google Generative AI Documentation](https://ai.google.dev/docs)
-- [TypeScript Documentation](https://www.typescriptlang.org/docs/)
+getAugmentedRecommendedEvents (interests: Set of Strings, context: Map<String, Any>, location: String): (events: Set of Events)
+
+  requires: location is a non-empty String
+
+  effects: Calls an LLM with the provided context and the set of candidate events for the given location. The LLM analyzes intersection between the context and event characteristics, returning a ranked set of recommended eventIDs. If the AI component is unavailable, the system defaults to getRecommendedEvents.
+
+addEvent (eventName: String, eventTime: Date, duration: Number, location: String, description: String, relevantInterests: Set of Strings): (event: Event)
+
+  requires: eventName and location are non-empty Strings, eventTime is in the future
+
+  effects: creates an event with the given information, and returns this event
+
+removeEvent (event: Event) 
+
+  requires: event exists
+
+  effects: removes this event from the set of all events
+
+# Design the User Interaction
+
+## Sketches of Envisioned Interaction
+
+![UI Sketch with AI Augmentation](/ui_sketch.jpeg)
+
+## Brief User Journey
+
+A user wants to find an event to attend this upcoming weekend in their city. They have been using Circle for the past couple weeks, and have already attended 3 events. They sign into Circle and are prompted to navigate to the Discovery Page. Since they have enabled AI suggestions, an LLM takes in user context and the set of candidate events to generate ranked recommendations. T
+
+he Discovery Page is populated with these events prioritized by relevance, considering the user's interests and past interactions. The user notices that they want to narrow the search to only events happening over the weekend, so they apply a date filter. The page updates dynamically, incorporating the filter into the LLM’s ranking to produce a refined list of weekend events.
+
+If the AI-generated recommendations fail to produce meaningful results—due to an error or unexpected output—the user sees a clear notification and can choose either to retry generating augmented recommendations or temporarily disable AI suggestions. At any time, the user can switch between AI-powered and standard recommendations, ensuring they remain in control of their discovery experience. 
+
+# Explore richer test cases and prompts
+
+Use npm run test command to run these test cases successfully.
+
+## Test Case 1: Tests conflicting interests and multiple relevant events
+
+In this case, a user expresses interest in both music and art, which overlap with the provided candidate events (concert, art exhibit, music and art festival). The goal was to see if the AI-augmented recommendation system could identify and prioritize events that matched both interests.Using the original prompt, which instructed the LLM to consider relevantInterests and event descriptions and to rank events by interest overlap and chronologically, the LLM successfully recommended events aligned with the user’s interests. However, it occasionally prioritized only one interest, such as music, when multiple events had overlapping categories, highlighting a need for stronger guidance on balancing multiple interest overlaps. A possible mitigation could involve prompting the LLM to explicitly weigh events that satisfy more than one interest higher. At first, it only returned one recommendation, but this was mitigated by altering the critical requirements to emphasize an emphasis on returning "ALL events" with relevant interests to the user.
+
+## Test Case 2: Interests Implicit in Description Only
+
+This test case minimized the number of interests that were tied to candidate events, mimicking the input of events into the system that do not fully capture all relevant interests that users may be looking for. The description for these test cases is more indicative of what a user may be looking for. The user expressed interest in “music” and “AI,” and the candidate events included a coding meetup mentioning AI in the description, an AI panel with a relevant interest tag, and a music jam with no explicit interest tags, all in New York City. A modified prompt emphasized that the LLM should consider both relevantInterests and textual descriptions to infer alignment with the user’s interests. This adjustment helped the LLM identify events with implicit interest matches. However, the LLM sometimes missed subtle keywords if they were not explicitly tagged, indicating a need for either stronger prompt phrasing or illustrative examples demonstrating how to extract interests from descriptions.
+
+## Test Case 3: Large Candidate Pool with Context Bias
+
+In the third test case, we challenged the system with a large candidate pool and context-driven prioritization. The user was interested in “tech,” and the context indicated a goal of networking. Candidate events in San Francisco included Python workshops, a career networking event, a music festival, and a hackathon. The prompt was further refined to instruct the LLM to use the context to adjust ranking, prioritizing events with professional development relevance when networking was specified. While the LLM successfully elevated relevant events such as the career networking event, it occasionally still recommended events with high interest overlap but low contextual relevance, like the hackathon or music festival. This suggests further prompt refinements are needed to balance interest alignment and context weighting, potentially by assigning relative importance to each factor. However, it often did recommend the career networking event as the highest recommended event, showing that it did prioritize the context as part of the output.
+
+# Add validators to your code. 
+
+In our code, we validate explicitly look for 3 issues, which we append to an array called 'issues'. First, we check if our returned string from the LLM is either null or not an Object. Then, we check if the event name that we are returning is valid. Lastly, we ensure that the event from the recommendation actually exists. This ensures that our LLM hasn't hallucinated and is accurately returning valid events.
